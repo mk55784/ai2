@@ -4,10 +4,8 @@ namespace App\Command;
 
 use App\Service\WeatherUtil;
 use Symfony\Component\Console\Attribute\AsCommand;
+use Symfony\Component\Console\Attribute\Argument;
 use Symfony\Component\Console\Command\Command;
-use Symfony\Component\Console\Input\InputArgument;
-use Symfony\Component\Console\Input\InputInterface;
-use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
 #[AsCommand(
@@ -21,25 +19,19 @@ class WeatherCityCommand extends Command
     ) {
         parent::__construct();
     }
-    protected function configure(): void
-    {
-        $this
-            ->addArgument('country', InputArgument::REQUIRED, 'Country code (np. PL)')
-            ->addArgument('city', InputArgument::REQUIRED, 'City name (np. Szczecin)')
-        ;
-    }
-    protected function execute(InputInterface $input, OutputInterface $output): int
-    {
-        $io = new SymfonyStyle($input, $output);
-        $countryCode = $input->getArgument('country');
-        $cityName = $input->getArgument('city');
 
+    public function __invoke(
+        SymfonyStyle $io,
+        #[Argument('Country code (np. PL)')] string $countryCode,
+        #[Argument('City name (np. Szczecin)')] string $cityName,
+    ): int {
         $measurements = $this->weatherUtil->getWeatherForCountryAndCity($countryCode, $cityName);
 
         if (empty($measurements)) {
             $io->warning(sprintf('Brak pomiarów dla: %s, %s (lub lokalizacja nie istnieje).', $cityName, $countryCode));
             return Command::SUCCESS;
         }
+
         $io->writeln(sprintf('Location: %s', $cityName));
 
         $io->table(
@@ -49,6 +41,7 @@ class WeatherCityCommand extends Command
                 $m->getCelsius(),
             ], $measurements)
         );
+
         return Command::SUCCESS;
     }
 }
